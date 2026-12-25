@@ -101,3 +101,160 @@ target="_blank">Nazri Naksha देखें</a>
 
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>200 मीटर का नजरी नक्शा</title>
+<style>
+  :root { --green: #238b57; --green-light: #bfe8cf; --ink:#17251d; }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; padding:20px; background:#eef4ef; color:var(--ink);
+    font-family: Arial, "Noto Sans Devanagari", sans-serif;
+  }
+  .page { max-width:760px; margin:auto; }
+  .editor {
+    background:#fff; border:1px solid #cbd9ce; border-radius:14px;
+    padding:16px; margin-bottom:18px; box-shadow:0 4px 16px #183c2412;
+  }
+  h1 { font-size:21px; margin:0 0 14px; color:#17633c; }
+  .fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  label { display:block; font-size:14px; font-weight:700; }
+  input {
+    width:100%; margin-top:5px; padding:10px; border:1px solid #c4d2c7;
+    border-radius:8px; font-size:16px; background:#fbfdfb;
+  }
+  input[type=color] { height:42px; padding:4px; }
+  .hint { font-size:12px; color:#617267; margin:10px 0 0; }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+  button {
+    border:0; border-radius:9px; padding:11px 16px; font-size:15px;
+    font-weight:700; background:#197747; color:white; cursor:pointer;
+  }
+  button.secondary { background:#e2eee6; color:#185b38; }
+  .map-card {
+    overflow:hidden; background:white; border:2px solid var(--green);
+    border-radius:22px; box-shadow:0 8px 24px #1b4a2a20;
+  }
+  .map-title {
+    background:var(--green); color:white; text-align:center;
+    padding:15px; font-size:22px; font-weight:800;
+  }
+  .map-content { padding:22px 24px 18px; }
+  .topline { display:flex; justify-content:space-between; gap:20px; align-items:flex-start; }
+  .details { font-size:19px; line-height:1.65; font-weight:800; }
+  .compass { width:86px; flex:0 0 86px; text-align:center; font-weight:bold; font-size:12px; }
+  .compass .rose { font-size:49px; line-height:1.15; color:var(--green); }
+  .north { text-align:center; font-weight:800; margin:2px 0 8px; }
+  .plot-area {
+    width:min(100%,420px); aspect-ratio:1/0.78; border:2px solid #222;
+    margin:0 auto; position:relative; display:flex; align-items:center; justify-content:center;
+    background:#fff;
+  }
+  .inner-plot {
+    width:55%; height:42%; border:2px solid #1d3326;
+    background:var(--green-light); display:flex; flex-direction:column;
+    justify-content:center; align-items:center; text-align:center;
+    font-weight:800; padding:8px;
+  }
+  .inner-plot small { font-size:13px; }
+  .inner-plot strong { font-size:23px; margin:2px 0 7px; }
+  .side-labels { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .south { text-align:center; font-weight:800; margin-top:8px; }
+  .west-east { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .footer { color:#607066; text-align:center; font-size:12px; margin-top:12px; }
+  @media(max-width:520px) {
+    body { padding:10px; }
+    .fields { grid-template-columns:1fr; }
+    .map-content { padding:16px 12px; }
+    .details { font-size:16px; }
+    .map-title { font-size:19px; }
+  }
+  @media print {
+    body { background:white; padding:0; }
+    .editor { display:none; }
+    .map-card { box-shadow:none; }
+    .page { max-width:none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <section class="editor">
+    <h1>नजरी नक्शा डिजाइन एडिटर</h1>
+    <div class="fields">
+      <label>अंचल
+        <input id="anchal" value="पटोरी">
+      </label>
+      <label>मौजा
+        <input id="mauja" value="हजरत शिरोरा">
+      </label>
+      <label>थाना नंबर
+        <input id="thana" value="165">
+      </label>
+      <label>खेसरा / प्लॉट नंबर
+        <input id="khesra" value="919">
+      </label>
+      <label>दूसरा प्लॉट नंबर
+        <input id="plot2" value="2529">
+      </label>
+      <label>नक्शे का हरा रंग
+        <input id="color" type="color" value="#238b57">
+      </label>
+    </div>
+    <div class="actions">
+      <button onclick="updateMap()">नक्शा अपडेट करें</button>
+      <button class="secondary" onclick="window.print()">प्रिंट / PDF सेव करें</button>
+    </div>
+    <p class="hint">ऊपर जानकारी या रंग बदलकर “नक्शा अपडेट करें” दबाएँ। प्रिंट विकल्प से PDF भी सेव कर सकते हैं।</p>
+  </section>
+
+  <main class="map-card" id="mapCard">
+    <div class="map-title">200 मीटर का नजरी नक्शा</div>
+    <div class="map-content">
+      <div class="topline">
+        <div class="details">
+          <div>अंचल :- <span id="showAnchal">पटोरी</span></div>
+          <div>मौजा :- <span id="showMauja">हजरत शिरोरा</span></div>
+          <div>थाना नं० :- <span id="showThana">165</span></div>
+        </div>
+        <div class="compass">
+          <div>N</div><div class="rose">✥</div><div>W　　E</div><div>S</div>
+        </div>
+      </div>
+      <div class="north">उत्तर</div>
+      <div class="west-east">
+        <strong>पश्चिम</strong>
+        <div class="plot-area">
+          <div class="inner-plot" id="innerPlot">
+            <small>खेसरा प्लॉट</small>
+            <strong id="showKhesra">919</strong>
+            <small>दूसरा प्लॉट</small>
+            <strong id="showPlot2">2529</strong>
+          </div>
+        </div>
+        <strong>पूरब</strong>
+      </div>
+      <div class="south">दक्षिण</div>
+      <div class="footer">नजरी नक्शा — केवल सांकेतिक डिजाइन</div>
+    </div>
+  </main>
+</div>
+<script>
+function updateMap() {
+  const get = id => document.getElementById(id).value.trim();
+  document.getElementById('showAnchal').textContent = get('anchal');
+  document.getElementById('showMauja').textContent = get('mauja');
+  document.getElementById('showThana').textContent = get('thana');
+  document.getElementById('showKhesra').textContent = get('khesra');
+  document.getElementById('showPlot2').textContent = get('plot2');
+  const color = get('color');
+  document.documentElement.style.setProperty('--green', color);
+  document.documentElement.style.setProperty('--green-light', color + '33');
+}
+updateMap();
+</script>
+</body>
+</html>
